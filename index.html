@@ -3,17 +3,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kursus Inggrisku</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:#f4f7f5;--card:#fff;--ink:#14231c;--mut:#5d6f65;--acc:#0b7a53}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1814;--card:#19261f;--ink:#e5efe9;--mut:#93a89c}}
-body{margin:0 auto;max-width:760px;padding:env(safe-area-inset-top) 14px 40px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-button,.btn,input,select{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #8a9c92;background:var(--card);color:var(--ink)}
-button,.btn{cursor:pointer;display:inline-block}.on,.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
-nav{display:flex;gap:8px}h1{font-size:21px}h2{font-size:17px;margin:20px 0 6px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.item{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:8px;padding:8px;margin:6px 0}
-.item span{flex:1;overflow-wrap:anywhere}video{width:100%;max-height:60vh;background:#000;border-radius:8px}progress{width:100%;accent-color:var(--acc)}
-small{color:var(--mut)}[hidden]{display:none!important}
+:root{color-scheme:light dark;--bg:#f3f2fb;--card:#fff;--ink:#1d1a3a;--mut:#6b688a;--acc:#5b45e0;--soft:#ebe8fd;--ok:#12a06a}
+@media(prefers-color-scheme:dark){:root{--bg:#121022;--card:#1e1b35;--ink:#eeecfb;--mut:#a5a1c6;--soft:#2d2852}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:calc(12px + env(safe-area-inset-top)) 14px 40px;background:var(--bg);color:var(--ink);font:15px/1.5 ui-rounded,"Nunito",system-ui,sans-serif}
+header{background:linear-gradient(135deg,#5b45e0,#8a4fd8);color:#fff;border-radius:24px;padding:20px}h1{margin:0;font-size:24px}
+.stats{display:flex;gap:10px;margin-top:14px}.stats div{flex:1;background:#ffffff26;border-radius:14px;padding:8px 12px;font-size:13px}.stats b{display:block;font-size:24px}
+button,.btn,input,select{font:inherit;padding:10px 16px;border-radius:14px;border:0;background:var(--soft);color:var(--ink)}button,.btn{cursor:pointer;display:inline-block;font-weight:700}
+.pri,.on{background:var(--acc);color:#fff}nav{display:flex;gap:6px;background:var(--card);padding:6px;border-radius:20px;margin:14px 0}nav button{flex:1;background:none}nav .on{background:var(--acc)}
+h2{font-size:18px;margin:22px 0 8px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row input{flex:1;min-width:140px;background:var(--card)}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px;margin:10px 0}.item span{flex:1;overflow-wrap:anywhere}
+.item .no{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:800}.item .ok{background:var(--ok);color:#fff}
+.item button{padding:8px 12px}video{width:100%;max-height:60vh;background:#000;border-radius:18px}
+progress{width:100%;height:10px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:var(--soft)}progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress-value{background:var(--ok)}progress::-moz-progress-bar{background:var(--ok)}
+#card{background:var(--card);border-radius:24px;padding:24px;text-align:center}#card h2{font-size:30px;margin:0}small{color:var(--mut)}[hidden]{display:none!important}
 </style></head><body>
-<h1>Kursus Inggrisku</h1><p id="stat"></p>
+<header><h1>Kursus Inggrisku</h1><div class="stats" id="stat"></div></header>
 <nav><button id="tL" class="on">Pelajaran</button><button id="tK">Kosakata</button></nav>
 
 <section id="L">
@@ -43,7 +47,7 @@ function stat(){
   const d=new Set(days()),x=new Date();let n=0;if(!d.has(tgl(x)))x.setDate(x.getDate()-1);
   while(d.has(tgl(x))){n++;x.setDate(x.getDate()-1)}
   const s=les.filter(l=>l.done).length;
-  $('stat').textContent=`${s} dari ${les.length} pelajaran selesai. Beruntun ${n} hari.`;
+  $('stat').replaceChildren();for(const [v,t] of [[n,'hari beruntun'],[s+'/'+les.length,'pelajaran selesai'],[words.length,'kosakata']]){const d=el('div','',$('stat'));el('b',v,d);d.append(t)}
 }
 function el(t,text,p,cls){const e=document.createElement(t);e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
 function render(){
@@ -52,7 +56,7 @@ function render(){
   for(const c of new Set(les.map(l=>l.course))){
     const g=les.filter(l=>l.course===c),s=g.filter(l=>l.done).length;
     el('h2',`${c} (${s}/${g.length})`,$('list'));const p=el('progress','',$('list'));p.max=g.length;p.value=s;
-    for(const l of g){const r=el('div','',$('list'),'item');el('span',(l.done?'✓ ':'')+l.title+(l.sub?' (ada subtitle)':''),r);
+    for(const [i,l] of g.entries()){const r=el('div','',$('list'),'item');el('b',l.done?'✓':i+1,r,l.done?'no ok':'no');const t=el('span',l.title,r);if(l.sub){el('br','',t);el('small','Ada subtitle',t)}
       el('button','Putar',r).onclick=()=>play(l);
       el('button','Hapus',r).onclick=async()=>{if(!confirm('Hapus "'+l.title+'"?'))return;
         await req(st('les','readwrite').delete(l.id));await req(st('vid','readwrite').delete(l.id));
@@ -105,6 +109,7 @@ $('addw').onclick=async()=>{
   await put('word',k);words.push(k);$('word').value=$('mean').value=$('sent').value='';kata();
 };
 function kata(){
+  stat();
   const due=words.filter(k=>k.due<=Date.now()),c=$('card');c.replaceChildren();
   $('tK').textContent=`Kosakata (${due.length})`;
   if(!due.length)el('p','Tidak ada kata yang perlu diulang saat ini.',c);else{
