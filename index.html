@@ -21,7 +21,7 @@ progress{width:100%;height:10px;appearance:none;border:0;border-radius:9px;overf
 <nav><button id="tL" class="on">Pelajaran</button><button id="tK">Kosakata</button></nav>
 
 <section id="L">
-<div class="row"><label class="btn pri">Tambah video dan subtitle<input id="file" type="file" multiple accept="video/*,.srt,.vtt" hidden></label></div>
+<div class="row"><label class="btn pri">Tambah video dan subtitle<input id="file" type="file" multiple accept="video/*,.srt,.vtt" hidden></label><button id="mode">Pilih video</button><button id="all" hidden>Pilih semua</button><button id="delsel" hidden>Hapus terpilih</button></div>
 <div id="player" hidden>
 <h2 id="ttl"></h2><video id="vid" controls playsinline></video>
 <div class="row"><button id="back">Mundur 5 dtk</button><button id="ab">Ulang A-B</button>
@@ -36,6 +36,7 @@ progress{width:100%;height:10px;appearance:none;border:0;border-radius:9px;overf
 
 <script>
 const $=id=>document.getElementById(id),HARI=864e5;
+let memilih=false;const sel=new Set();
 let db,les=[],words=[],cur,track,urls=[],a=null,b=null;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const st=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
@@ -57,6 +58,8 @@ function render(){
     const g=les.filter(l=>l.course===c),s=g.filter(l=>l.done).length;
     el('h2',`${c} (${s}/${g.length})`,$('list'));const p=el('progress','',$('list'));p.max=g.length;p.value=s;
     for(const [i,l] of g.entries()){const r=el('div','',$('list'),'item');el('b',l.done?'✓':i+1,r,l.done?'no ok':'no');const t=el('span',l.title,r);if(l.sub){el('br','',t);el('small','Ada subtitle',t)}
+      if(memilih){const c=el('input','',r);c.type='checkbox';c.checked=sel.has(l.id);c.style.cssText='width:24px;height:24px';c.setAttribute('aria-label','Pilih '+l.title);
+        c.onchange=()=>{c.checked?sel.add(l.id):sel.delete(l.id);tombol()};r.onclick=e=>{if(e.target!==c)c.click()};continue}
       el('button','Putar',r).onclick=()=>play(l);
       el('button','Hapus',r).onclick=async()=>{if(!confirm('Hapus "'+l.title+'"?'))return;
         await req(st('les','readwrite').delete(l.id));await req(st('vid','readwrite').delete(l.id));
@@ -65,6 +68,17 @@ function render(){
   if(!les.length)el('p','Belum ada pelajaran. Tambahkan video, beserta subtitle bernama sama bila ada.',$('list'));
   stat();
 }
+function tombol(){$('delsel').textContent=`Hapus terpilih (${sel.size})`;$('delsel').disabled=!sel.size}
+const pilihMode=on=>{memilih=on;sel.clear();$('all').hidden=$('delsel').hidden=!on;$('mode').textContent=on?'Batal':'Pilih video';
+  if(on){$('vid').pause();$('player').hidden=true}tombol();render()};
+$('mode').onclick=()=>pilihMode(!memilih);
+$('all').onclick=()=>{les.forEach(l=>sel.add(l.id));tombol();render()};
+$('delsel').onclick=()=>{
+  if(!confirm(`Hapus ${sel.size} video?`))return;
+  const t=db.transaction(['les','vid'],'readwrite');
+  sel.forEach(id=>{t.objectStore('les').delete(id);t.objectStore('vid').delete(id)});
+  t.oncomplete=()=>{les=les.filter(l=>!sel.has(l.id));pilihMode(false)};
+};
 // subtitle .srt diubah ke format .vtt yang dikenali browser
 const vtt=t=>'WEBVTT\n\n'+t.replace(/^\uFEFF?(WEBVTT.*)?/,'').replace(/\r/g,'').replace(/(\d\d:\d\d),(\d{3})/g,'$1.$2');
 const nama=f=>f.name.replace(/\.[^.]+$/,'');
