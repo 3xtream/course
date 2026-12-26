@@ -16,6 +16,8 @@ h2{font-size:18px;margin:22px 0 8px}.row{display:flex;gap:8px;flex-wrap:wrap;mar
 .item button{padding:8px 12px}video{min-height:180px;width:100%;max-height:60vh;background:#000;border-radius:18px}
 progress{width:100%;height:10px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:var(--soft)}progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress-value{background:var(--ok)}progress::-moz-progress-bar{background:var(--ok)}
 #card{background:var(--card);border-radius:24px;padding:24px;text-align:center}#card h2{font-size:30px;margin:0}small{color:var(--mut)}[hidden]{display:none!important}
+.folder{font-weight:800;margin-top:16px;color:var(--acc);overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){.folder{color:#b3a6ff}}
 </style></head><body>
 <header><h1>Kursus Inggrisku</h1><div class="stats" id="stat"></div></header>
 <nav><button id="tL" class="on">Pelajaran</button><button id="tK">Kosakata</button></nav>
@@ -60,7 +62,10 @@ function render(){
   for(const c of semua.filter(x=>!seri||x===seri)){
     const g=les.filter(l=>l.course===c),s=g.filter(l=>l.done).length;
     el('h2',`${c} (${s}/${g.length})`,$('list'));const p=el('progress','',$('list'));p.max=g.length;p.value=s;
-    for(const [i,l] of g.entries()){const r=el('div','',$('list'),'item');el('b',l.done?'✓':i+1,r,l.done?'no ok':'no');const t=el('span',l.title,r);el('br','',t);el('small',((l.dir||'').split('/').slice(1).join(' / ')+' ').trimStart()+(l.audio?'Audio':'Video')+(l.sub?', ada subtitle':''),t);
+    let lalu='';for(const [i,l] of g.entries()){
+      const sub=(l.dir||'').split('/').slice(1),path=sub.join(' / ');
+      if(path!==lalu){lalu=path;const f=el('div','📁 '+(path||c),$('list'),'folder');f.style.marginLeft=Math.max(sub.length-1,0)*16+'px'}
+      const r=el('div','',$('list'),'item');r.style.marginLeft=sub.length*16+'px';el('b',l.done?'✓':i+1,r,l.done?'no ok':'no');const t=el('span',l.title,r);el('br','',t);el('small',(l.audio?'Audio':'Video')+(l.sub?', ada subtitle':''),t);
       if(memilih){const c=el('input','',r);c.type='checkbox';c.checked=sel.has(l.id);c.style.cssText='width:24px;height:24px';c.setAttribute('aria-label','Pilih '+l.title);
         c.onchange=()=>{c.checked?sel.add(l.id):sel.delete(l.id);tombol()};r.onclick=e=>{if(e.target!==c)c.click()};continue}
       el('button','Putar',r).onclick=()=>play(l);
