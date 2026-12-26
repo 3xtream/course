@@ -53,14 +53,14 @@ function stat(){
 function el(t,text,p,cls){const e=document.createElement(t);e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
 function render(){
   $('list').replaceChildren();
-  les.sort((x,y)=>x.course.localeCompare(y.course)||x.title.localeCompare(y.title,undefined,{numeric:true}));
+  les.sort((x,y)=>x.course.localeCompare(y.course)||(x.dir||'').localeCompare(y.dir||'',undefined,{numeric:true})||x.title.localeCompare(y.title,undefined,{numeric:true}));
   const semua=[...new Set(les.map(l=>l.course))];if(!semua.includes(seri))seri='';
   $('chips').replaceChildren();
   if(semua.length>1)for(const n of ['',...semua])el('button',n||'Semua seri',$('chips'),n===seri?'on':'').onclick=()=>{seri=n;sel.clear();tombol();render()};
   for(const c of semua.filter(x=>!seri||x===seri)){
     const g=les.filter(l=>l.course===c),s=g.filter(l=>l.done).length;
     el('h2',`${c} (${s}/${g.length})`,$('list'));const p=el('progress','',$('list'));p.max=g.length;p.value=s;
-    for(const [i,l] of g.entries()){const r=el('div','',$('list'),'item');el('b',l.done?'✓':i+1,r,l.done?'no ok':'no');const t=el('span',l.title,r);el('br','',t);el('small',(l.audio?'Audio':'Video')+(l.sub?', ada subtitle':''),t);
+    for(const [i,l] of g.entries()){const r=el('div','',$('list'),'item');el('b',l.done?'✓':i+1,r,l.done?'no ok':'no');const t=el('span',l.title,r);el('br','',t);el('small',((l.dir||'').split('/').slice(1).join(' / ')+' ').trimStart()+(l.audio?'Audio':'Video')+(l.sub?', ada subtitle':''),t);
       if(memilih){const c=el('input','',r);c.type='checkbox';c.checked=sel.has(l.id);c.style.cssText='width:24px;height:24px';c.setAttribute('aria-label','Pilih '+l.title);
         c.onchange=()=>{c.checked?sel.add(l.id):sel.delete(l.id);tombol()};r.onclick=e=>{if(e.target!==c)c.click()};continue}
       el('button','Putar',r).onclick=()=>play(l);
@@ -85,25 +85,26 @@ $('delsel').onclick=()=>{
 // subtitle .srt diubah ke format .vtt yang dikenali browser
 const vtt=t=>'WEBVTT\n\n'+t.replace(/^\uFEFF?(WEBVTT.*)?/,'').replace(/\r/g,'').replace(/(\d\d:\d\d),(\d{3})/g,'$1.$2');
 const nama=f=>f.name.replace(/\.[^.]+$/,'');
-const folder=f=>(f.webkitRelativePath||'').split('/').slice(-2,-1)[0]||'';
+// seri = folder yang dipilih; dir = lokasi lengkap file di dalamnya
+const dir=f=>(f.webkitRelativePath||'').split('/').slice(0,-1).join('/');
 async function impor(e){
   const all=[...e.target.files],isSub=f=>/\.(srt|vtt)$/i.test(f.name),subs=all.filter(isSub);
   const media=all.filter(f=>!f.name.startsWith('.')&&(/^(video|audio)\//.test(f.type)||/\.(mp4|m4v|webm|mov|mp3|m4a|aac|wav|ogg)$/i.test(f.name)));
-  const subFor=async(n,d)=>{const s=subs.find(f=>nama(f)===n&&(!folder(f)||folder(f)===d));return s?vtt(await s.text()):''};
+  const subFor=async(n,d)=>{const s=subs.find(f=>nama(f)===n&&(!dir(f)||dir(f)===d));return s?vtt(await s.text()):''};
   navigator.storage?.persist?.();
   let lewat=0;
   try{
     let manual='';
-    if(media.some(f=>!folder(f)))manual=(prompt('Nama seri atau topik:',seri||'Dasar')||'Dasar').trim()||'Dasar';
+    if(media.some(f=>!dir(f)))manual=(prompt('Nama seri atau topik:',seri||'Dasar')||'Dasar').trim()||'Dasar';
     for(const [i,f] of media.entries()){
-      const course=folder(f)||manual;
-      if(les.some(l=>l.course===course&&l.title===nama(f))){lewat++;continue}
+      const d=dir(f),course=d.split('/')[0]||manual;
+      if(les.some(l=>l.course===course&&(l.dir||'')===d&&l.title===nama(f))){lewat++;continue}
       $('mode').textContent=`Menyimpan ${i+1}/${media.length}`;
-      const l={id:Date.now()+'-'+i,title:nama(f),course,audio:f.type.startsWith('audio')||/\.(mp3|m4a|aac|wav|ogg)$/i.test(f.name),done:false,sub:await subFor(nama(f),course)};
+      const l={id:Date.now()+'-'+i,title:nama(f),course,dir:d,audio:f.type.startsWith('audio')||/\.(mp3|m4a|aac|wav|ogg)$/i.test(f.name),done:false,sub:await subFor(nama(f),d)};
       await put('vid',f,l.id);await put('les',l);les.push(l);
     }
     // subtitle yang ditambahkan menyusul
-    for(const l of les){const s=await subFor(l.title,l.course);if(s){l.sub=s;await put('les',l)}}
+    for(const l of les){const s=await subFor(l.title,l.dir||'');if(s){l.sub=s;await put('les',l)}}
   }catch{alert('Gagal menyimpan. Kemungkinan ruang penyimpanan penuh.')}
   $('mode').textContent=memilih?'Batal':'Pilih video';e.target.value='';render();
   if(!media.length&&!subs.length)alert('Tidak ada video atau audio yang ditemukan.');
